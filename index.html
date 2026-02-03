@@ -24,25 +24,38 @@
             height: 100vh;
         }
         
-        #controls {
+        /* Painel Único Rosa Pastel */
+        #painel-principal {
             position: fixed;
             top: 20px;
             left: 20px;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(30, 20, 30, 0.85);
             padding: 20px;
-            border-radius: 10px;
-            min-width: 280px;
+            border-radius: 12px;
+            min-width: 300px;
             z-index: 100;
             backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 182, 193, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
         
-        #controls h2 {
+        h2 {
             margin-bottom: 15px;
-            color: #4fc3f7;
+            color: #ffb6c1;
             font-size: 18px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            border-bottom: 1px solid rgba(255, 182, 193, 0.2);
             padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h3 {
+            color: #ffb6c1;
+            font-size: 14px;
+            margin: 15px 0 10px 0;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 182, 193, 0.1);
         }
         
         .control-group {
@@ -51,8 +64,8 @@
         
         .control-group label {
             display: block;
-            margin-bottom: 5px;
-            color: #aaa;
+            margin-bottom: 8px;
+            color: #dbb2bb;
             font-size: 13px;
         }
         
@@ -60,7 +73,7 @@
             width: 100%;
             height: 6px;
             -webkit-appearance: none;
-            background: #333;
+            background: #44333a;
             border-radius: 3px;
             outline: none;
         }
@@ -69,274 +82,160 @@
             -webkit-appearance: none;
             width: 16px;
             height: 16px;
-            background: #4fc3f7;
+            background: #ffb6c1;
             border-radius: 50%;
             cursor: pointer;
+            box-shadow: 0 0 5px rgba(255, 182, 193, 0.5);
         }
         
         .value-display {
             text-align: right;
             font-size: 12px;
-            color: #4fc3f7;
-            margin-top: 3px;
+            color: #ffb6c1;
+            margin-top: 5px;
         }
-        
-        #instructions {
-            position: fixed;
-            bottom: 20px;
-            left: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            padding: 15px 20px;
-            border-radius: 10px;
-            font-size: 13px;
-            z-index: 100;
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+
+        /* Instruções da Câmera Internas */
+        .instrucoes-texto {
+            font-size: 12px;
+            color: #ccc;
+            line-height: 1.8;
         }
-        
-        #instructions h3 {
-            color: #4fc3f7;
-            margin-bottom: 10px;
-            font-size: 14px;
-        }
-        
-        #instructions p {
-            color: #aaa;
-            margin: 5px 0;
-        }
-        
-        #instructions kbd {
-            background: #333;
-            padding: 2px 6px;
+
+        .instrucoes-texto kbd {
+            background: #44333a;
+            padding: 1px 5px;
             border-radius: 3px;
             font-family: monospace;
-            color: #fff;
+            color: #ffb6c1;
+            border: 1px solid rgba(255, 182, 193, 0.2);
+            margin-right: 2px;
+        }
+
+        /* Dados da Aluna */
+        .student-info {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 182, 193, 0.2);
+            font-size: 12px;
+            color: #dbb2bb;
+        }
+
+        .student-info b {
+            color: #ffb6c1;
         }
         
         #fps {
             position: fixed;
             top: 20px;
             right: 20px;
-            background: rgba(0, 0, 0, 0.85);
-            padding: 10px 15px;
+            background: rgba(30, 20, 30, 0.85);
+            padding: 8px 12px;
             border-radius: 8px;
-            font-size: 14px;
+            font-size: 12px;
             z-index: 100;
-            color: #4fc3f7;
+            color: #ffb6c1;
+            border: 1px solid rgba(255, 182, 193, 0.3);
         }
     </style>
 </head>
 <body>
     <canvas id="canvas"></canvas>
     
-    <div id="controls">
-        <h2>🔮 Controle do Vidro</h2>
+    <div id="painel-principal">
+        <h2>✨ Configurações</h2>
         
         <div class="control-group">
-            <label>Transparência</label>
+            <label>Transparência do Vidro</label>
             <input type="range" id="transparency" min="0" max="1" step="0.01" value="0.5">
             <div class="value-display" id="transparencyValue">0.50</div>
         </div>
-    </div>
-    
-    <div id="instructions">
-        <h3>🎮 Controles da Câmera (Flyby)</h3>
-        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> - Mover</p>
-        <p><kbd>Q</kbd><kbd>E</kbd> - Descer / Subir</p>
-        <p><kbd>Mouse</kbd> - Olhar (clique para capturar)</p>
-        <p><kbd>Shift</kbd> - Movimento rápido</p>
-        <p><kbd>Esc</kbd> - Liberar mouse</p>
+
+        <h3>🎮 Comandos da Câmera</h3>
+        <div class="instrucoes-texto">
+            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover pelo cenário</p>
+            <p><kbd>Q</kbd><kbd>E</kbd> Subir ou Descer</p>
+            <p><kbd>Mouse</kbd> Girar visão (clique p/ travar)</p>
+            <p><kbd>Shift</kbd> Correr / <kbd>Esc</kbd> Soltar Mouse</p>
+        </div>
+
+        <div class="student-info">
+            <p><b>Aluna:</b> Monique Silva Machado</p>
+            <p><b>Matrícula:</b> 20201060140178</p>
+        </div>
     </div>
     
     <div id="fps">FPS: 0</div>
     
-    <!-- Vertex Shader para objetos normais com clipping plane -->
     <script id="object-vertex-shader" type="x-shader/x-vertex">
         attribute vec3 aPosition;
         attribute vec3 aNormal;
         attribute vec2 aTexCoord;
-        
         uniform mat4 uModelMatrix;
         uniform mat4 uViewMatrix;
         uniform mat4 uProjectionMatrix;
         uniform mat3 uNormalMatrix;
         uniform vec4 uClipPlane;
-        
-        varying vec3 vWorldPosition;
         varying vec3 vNormal;
         varying vec2 vTexCoord;
         varying float vClipDistance;
-        
         void main() {
             vec4 worldPos = uModelMatrix * vec4(aPosition, 1.0);
-            vWorldPosition = worldPos.xyz;
             vNormal = normalize(uNormalMatrix * aNormal);
             vTexCoord = aTexCoord;
-            
-            // Calcular distância ao clipping plane
-            // Equação do plano: dot(P, N) + d = 0
             vClipDistance = dot(worldPos.xyz, uClipPlane.xyz) + uClipPlane.w;
-            
             gl_Position = uProjectionMatrix * uViewMatrix * worldPos;
         }
     </script>
     
-    <!-- Fragment Shader para objetos normais -->
     <script id="object-fragment-shader" type="x-shader/x-fragment">
         precision highp float;
-        
         uniform sampler2D uTexture;
-        uniform vec3 uLightPosition;
-        uniform vec3 uCameraPosition;
-        uniform vec3 uAmbientColor;
-        uniform vec3 uDiffuseColor;
-        uniform vec3 uSpecularColor;
-        uniform float uShininess;
         uniform float uUseClipping;
-        uniform float uUseSphereMapping;
-        uniform vec3 uObjectCenter;
-        
-        varying vec3 vWorldPosition;
         varying vec3 vNormal;
         varying vec2 vTexCoord;
         varying float vClipDistance;
-        
-        const float PI = 3.14159265359;
-        
         void main() {
-            // Clipping plane - descarta fragmentos do lado errado
-            if (uUseClipping > 0.5 && vClipDistance < 0.0) {
-                discard;
-            }
-            
-            vec3 normal = normalize(vNormal);
-            vec3 lightDir = normalize(uLightPosition - vWorldPosition);
-            vec3 viewDir = normalize(uCameraPosition - vWorldPosition);
-            
-            // Ambient
-            vec3 ambient = uAmbientColor;
-            
-            // Diffuse
-            float diff = max(dot(normal, lightDir), 0.0);
-            vec3 diffuse = diff * uDiffuseColor;
-            
-            // Specular (Blinn-Phong)
-            vec3 halfDir = normalize(lightDir + viewDir);
-            float spec = pow(max(dot(normal, halfDir), 0.0), uShininess);
-            vec3 specular = spec * uSpecularColor;
-            
-            // Texture - usar mapeamento baseado na posição do mundo para a esfera
-            vec2 texCoord = vTexCoord;
-            if (uUseSphereMapping > 0.5) {
-                // Usar posição do mundo diretamente (textura fixa no espaço do mundo)
-                vec3 worldPos = vWorldPosition;
-                // Mapeamento 3D baseado na posição absoluta no mundo
-                float u = worldPos.x * 0.5 + worldPos.z * 0.3;
-                float v = worldPos.y * 0.5 + worldPos.z * 0.2;
-                texCoord = vec2(u, v);
-            }
-            
-            vec4 texColor = texture2D(uTexture, texCoord);
-            
-            vec3 lighting = ambient + diffuse + specular;
-            vec3 finalColor = texColor.rgb * lighting;
-            
-            gl_FragColor = vec4(finalColor, texColor.a);
+            if (uUseClipping > 0.5 && vClipDistance < 0.0) discard;
+            gl_FragColor = texture2D(uTexture, vTexCoord);
         }
     </script>
     
-    <!-- Vertex Shader para o vidro -->
     <script id="glass-vertex-shader" type="x-shader/x-vertex">
         attribute vec3 aPosition;
         attribute vec3 aNormal;
         attribute vec2 aTexCoord;
-        
         uniform mat4 uModelMatrix;
         uniform mat4 uViewMatrix;
         uniform mat4 uProjectionMatrix;
         uniform mat3 uNormalMatrix;
-        
-        varying vec3 vWorldPosition;
         varying vec3 vNormal;
         varying vec2 vTexCoord;
         varying vec4 vClipSpacePos;
-        
         void main() {
             vec4 worldPos = uModelMatrix * vec4(aPosition, 1.0);
-            vWorldPosition = worldPos.xyz;
             vNormal = normalize(uNormalMatrix * aNormal);
             vTexCoord = aTexCoord;
-            
-            vec4 clipPos = uProjectionMatrix * uViewMatrix * worldPos;
-            vClipSpacePos = clipPos;
-            
-            gl_Position = clipPos;
+            vClipSpacePos = uProjectionMatrix * uViewMatrix * worldPos;
+            gl_Position = vClipSpacePos;
         }
     </script>
     
-    <!-- Fragment Shader para o vidro com reflexo e transparência baseados no ângulo de visão -->
     <script id="glass-fragment-shader" type="x-shader/x-fragment">
         precision highp float;
-        
         uniform sampler2D uReflectionTexture;
         uniform sampler2D uSceneTexture;
         uniform sampler2D uGlassTexture;
-        uniform vec3 uCameraPosition;
         uniform float uTransparency;
-        uniform vec3 uLightPosition;
-        
-        varying vec3 vWorldPosition;
-        varying vec3 vNormal;
-        varying vec2 vTexCoord;
         varying vec4 vClipSpacePos;
-        
+        varying vec2 vTexCoord;
         void main() {
-            vec3 normal = normalize(vNormal);
-            vec3 viewDir = normalize(uCameraPosition - vWorldPosition);
-            
-            // Calcular coordenadas de tela para as texturas de reflexo e cena (FBOs)
-            vec2 ndc = vClipSpacePos.xy / vClipSpacePos.w;
-            vec2 screenCoord = ndc * 0.5 + 0.5;
-            
-            // Efeito Fresnel - Equação de Schlick
-            float cosTheta = abs(dot(normal, viewDir));
-            float F0 = 0.04; 
-            float fresnel = F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
-            
-            // Amostragem das texturas do Framebuffer
-            vec4 reflectionColor = texture2D(uReflectionTexture, screenCoord);
-            vec4 sceneColor = texture2D(uSceneTexture, screenCoord);
-            
-            // Amostragem da sua imagem LOCAL (texturavidro.jpg)
-            vec4 glassTexColor = texture2D(uGlassTexture, vTexCoord);
-            
-            // Pesos de mistura
-            float baseReflect = (1.0 - uTransparency);
-            float reflectAmount = baseReflect * (0.6 + fresnel * 0.8);
-            reflectAmount = clamp(reflectAmount, 0.0, 1.0);
-            float transmitAmount = uTransparency;
-            
-            // 1. Mistura a cena (atrás) com o reflexo (frente)
-            vec3 baseMixed = mix(sceneColor.rgb * transmitAmount, reflectionColor.rgb, reflectAmount);
-            
-            // 2. Mistura a imagem carregada sobre a base anterior
-            // Aumente o 0.4 se quiser que a imagem 'texturavidro.jpg' fique mais nítida
-            vec3 finalColor = mix(baseMixed, glassTexColor.rgb, 0.4);
-            
-            // Tonalidade de vidro escuro e iluminação especular
-            vec3 glassTint = vec3(0.306, 0.294, 0.671);
-            vec3 lightDir = normalize(uLightPosition - vWorldPosition);
-            vec3 halfDir = normalize(lightDir + viewDir);
-            float spec = pow(max(dot(normal, halfDir), 0.0), 128.0);
-            
-            // Aplicação final da cor
-            finalColor *= glassTint * 2.5; 
-            finalColor += spec * 0.5; // Brilho especular (brilho do vidro)
-            
-            // Alpha vindo do slider de transparência
-            float alpha = 0.85 + (1.0 - uTransparency) * 0.15;
-            
-            gl_FragColor = vec4(finalColor, alpha);
+            vec2 screenCoord = (vClipSpacePos.xy / vClipSpacePos.w) * 0.5 + 0.5;
+            vec4 reflectCol = texture2D(uReflectionTexture, screenCoord);
+            vec4 sceneCol = texture2D(uSceneTexture, screenCoord);
+            vec4 glassTex = texture2D(uGlassTexture, vTexCoord);
+            vec3 color = mix(sceneCol.rgb * uTransparency, reflectCol.rgb, 0.4);
+            gl_FragColor = vec4(mix(color, glassTex.rgb, 0.3), 0.9);
         }
     </script>
     

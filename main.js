@@ -1,45 +1,38 @@
 /**
  * Trabalho de Computação Gráfica: Reflexo e Transparência em Vidro
- * 
- * Implementação de efeito de vidro escuro com reflexo e transparência usando WebGL/GLSL
- * 
- * Técnicas utilizadas:
- * - Multi-pass rendering com framebuffers (como shadow map)
- * - Clipping planes para separar objetos na reflexão
- * - Efeito Fresnel para reflexão baseada no ângulo de visão
- * - Câmera flyby
- * - Texturas procedurais em todos os objetos
+ * Aluna: Monique Silva Machado
+ *
  */
 
-// ==================== VARIÁVEIS GLOBAIS ====================
+// ---------------- MINHAS VARIÁVEIS GLOBAIS ----------------
 let gl;
 let canvas;
 
-// Shaders e programas
+// Programas que ligam os shaders
 let objectProgram;
 let glassProgram;
 
-// Buffers e geometrias
+// Guardar os dados das formas (vértices, etc)
 let cubeBuffers;
 let sphereBuffers;
 let glassPlaneBuffers;
 let floorBuffers;
 
-// Texturas procedurais
+// Minhas texturas
 let cubeTexture;
 let floorTexture;
 let glassTexture;
 
-// Framebuffers para multi-pass rendering
+// Guardam o desenho do reflexo e o que está atrás do vidro
 let reflectionFBO;
 let sceneFBO;
 
-// Matrizes
+// Matrizes pra controlar a visão 3D
 let projectionMatrix = mat4.create();
 let viewMatrix = mat4.create();
 let modelMatrix = mat4.create();
 
-// Câmera flyby
+// Configurações da minha câmera flyby
 const camera = {
     position: vec3.fromValues(0, 2, 8),
     front: vec3.fromValues(0, 0, -1),
@@ -52,31 +45,31 @@ const camera = {
     isPointerLocked: false
 };
 
-// Controles de movimento
+// Controle das teclas pra andar
 const keys = {
     w: false, a: false, s: false, d: false,
     q: false, e: false, shift: false
 };
 
-// Parâmetro do vidro (uniform ajustável) - APENAS TRANSPARÊNCIA
+// O que eu vou mexer no slider da página
 const glassParams = {
     transparency: 0.5
 };
 
-// Luz
+// Luz da cena
 const light = {
     position: vec3.fromValues(5, 10, 5)
 };
 
-// FPS counter
+// Calcular FPS
 let lastTime = 0;
 let frameCount = 0;
 let fps = 0;
 
-// Posição do plano de vidro (Z = 0)
+// Onde o vidro vai ficar "parado" no meio da cena
 const GLASS_PLANE_Z = 0;
 
-// ==================== INICIALIZAÇÃO ====================
+// ==================== COMEÇANDO TUDO ====================
 function init() {
     canvas = document.getElementById('canvas');
     gl = canvas.getContext('webgl', { 
@@ -91,7 +84,7 @@ function init() {
     
     resizeCanvas();
     
-    // Inicializar shaders
+    // Preparar os shaders (objetos normais e o vidro especial)
     objectProgram = createShaderProgram('object-vertex-shader', 'object-fragment-shader');
     glassProgram = createShaderProgram('glass-vertex-shader', 'glass-fragment-shader');
     
@@ -100,35 +93,35 @@ function init() {
         return;
     }
     
-    // Criar geometrias
+    // Criar os modelos 3D que eu vou usar
     cubeBuffers = createCube();
     sphereBuffers = createSphere(32, 32);
     glassPlaneBuffers = createGlassPlane(6, 6);
     floorBuffers = createFloorPlane(30, 30);
 
-    // --- CARREGANDO IMAGENS LOCAIS ---
+    // Carregar minhas imagens .jpg
     cubeTexture = loadTexture('imagem 2.jpg'); 
     glassTexture = loadTexture('texturavidro.jpg');
     sphereTexture = createMarbleTexture(256, 256);
     floorTexture = createTileTexture(512, 512);
     
-    // Criar framebuffers para multi-pass rendering
+    // Preparar os buffers de reflexo
     createFramebuffers();
     
-    // Configurar controles
+    // Ligar os controles de teclado e mouse
     setupControls();
     setupUIControls();
     
-    // Configurar WebGL
+    // Configurações básicas do WebGL pra começar
     gl.enable(gl.DEPTH_TEST);
     gl.clearColor(0.02, 0.02, 0.05, 1.0);
     
-    // Iniciar loop de renderização
+    // Rodar o loop de desenho
     requestAnimationFrame(render);
 }
 
 function createFramebuffers() {
-    // Deletar buffers antigos se houver redimensionamento de tela
+    // Limpar os buffers antigos se a janela mudar de tamanho
     if (reflectionFBO) {
         gl.deleteFramebuffer(reflectionFBO.fbo);
         gl.deleteTexture(reflectionFBO.texture);
@@ -138,16 +131,18 @@ function createFramebuffers() {
         gl.deleteTexture(sceneFBO.texture);
     }
 
-    // Cria os buffers vazios que receberão o desenho do reflexo e da cena
+    // Criar os novos espaços pra desenhar o reflexo e a cena de fundo
     reflectionFBO = createFramebuffer();
     sceneFBO = createFramebuffer();
 }
 
 function resizeCanvas() {
+    //Deixar o canvas do tamanho da janela
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     gl.viewport(0, 0, canvas.width, canvas.height);
     
+    // Ajustar a perspectiva da câmera
     mat4.perspective(projectionMatrix, 
         Math.PI / 4, 
         canvas.width / canvas.height, 
@@ -161,7 +156,7 @@ function resizeCanvas() {
     }
 }
 
-// ==================== SHADERS ====================
+// ==================== FUNÇÕES DOS SHADERS ====================
 function createShaderProgram(vertexId, fragmentId) {
     const vertexSource = document.getElementById(vertexId).textContent;
     const fragmentSource = document.getElementById(fragmentId).textContent;
@@ -183,7 +178,7 @@ function createShaderProgram(vertexId, fragmentId) {
         return null;
     }
     
-    // Cachear locações de atributos e uniforms
+    // Guardar onde as variáveis estão dentro do shader pra eu usar depois
     program.attribs = {
         position: gl.getAttribLocation(program, 'aPosition'),
         normal: gl.getAttribLocation(program, 'aNormal'),
@@ -213,12 +208,12 @@ function compileShader(type, source) {
     
     return shader;
 }
-//Texturas função
+//Função pra subir minhas imagens .jpg
 function loadTexture(url) {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
 
-    // Coloca um pixel temporário (cinza) para que o WebGL não dê erro antes da imagem carregar
+    // Pixel cinza de "segurança" enquanto a imagem carrega
     const tempPixel = new Uint8Array([100, 100, 100, 255]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, tempPixel);
 
@@ -227,11 +222,10 @@ function loadTexture(url) {
         gl.bindTexture(gl.TEXTURE_2D, texture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
 
-        // Configurações para imagens locais
+        // Se a imagem for quadrada potência de 2 (tipo 512x512) gera mipmap, se não, usa linear
         if (isPowerOf2(image.width) && isPowerOf2(image.height)) {
             gl.generateMipmap(gl.TEXTURE_2D);
         } else {
-            // Se a imagem não for potência de 2 (ex: 512x512), usamos CLAMP e LINEAR
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -245,39 +239,40 @@ function isPowerOf2(value) {
     return (value & (value - 1)) === 0;
 }
 
-// ==================== GEOMETRIAS ====================
+// ==================== Aqui eu crio os modelos (cubo, esfera, planos) ====================
 function createCube() {
     const positions = [
-        // Front face
+        // Frente, trás, cima, baixo, direita, esquerda
         -1, -1,  1,   1, -1,  1,   1,  1,  1,  -1,  1,  1,
-        // Back face
+        
          1, -1, -1,  -1, -1, -1,  -1,  1, -1,   1,  1, -1,
-        // Top face
+    
         -1,  1,  1,   1,  1,  1,   1,  1, -1,  -1,  1, -1,
-        // Bottom face
+        
         -1, -1, -1,   1, -1, -1,   1, -1,  1,  -1, -1,  1,
-        // Right face
+        
          1, -1,  1,   1, -1, -1,   1,  1, -1,   1,  1,  1,
-        // Left face
+
         -1, -1, -1,  -1, -1,  1,  -1,  1,  1,  -1,  1, -1
     ];
     
     const normals = [
-        // Front
+        // Vetores pra iluminação em cada face        
         0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
-        // Back
+        
         0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1,
-        // Top
+        
         0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0,
-        // Bottom
+        
         0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0,
-        // Right
+        
         1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0,
-        // Left
+        
         -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0
     ];
     
     const texCoords = [
+        // Mapear a textura no cubo
         0, 0, 1, 0, 1, 1, 0, 1,
         0, 0, 1, 0, 1, 1, 0, 1,
         0, 0, 1, 0, 1, 1, 0, 1,
@@ -287,6 +282,7 @@ function createCube() {
     ];
     
     const indices = [
+        // Ligar os pontos pra formar triângulos
         0, 1, 2,  0, 2, 3,
         4, 5, 6,  4, 6, 7,
         8, 9, 10, 8, 10, 11,
@@ -304,6 +300,7 @@ function createSphere(latBands, longBands) {
     const texCoords = [];
     const indices = [];
     
+    // Loop matemático pra criar a bola 
     for (let lat = 0; lat <= latBands; lat++) {
         const theta = lat * Math.PI / latBands;
         const sinTheta = Math.sin(theta);
@@ -337,12 +334,12 @@ function createSphere(latBands, longBands) {
     return createBuffers(positions, normals, texCoords, indices);
 }
 
-// Plano do vidro - vertical em Z=0
+
 function createGlassPlane(width, height) {
     const hw = width / 2;
     const hh = height / 2;
     
-    // Plano vertical no eixo XY, posicionado em Z=0
+    
     const positions = [
         -hw, -hh, 0,
          hw, -hh, 0,
@@ -350,7 +347,7 @@ function createGlassPlane(width, height) {
         -hw,  hh, 0
     ];
     
-    // Normal apontando para Z positivo (frente do vidro)
+    
     const normals = [
         0, 0, 1,
         0, 0, 1,
@@ -370,7 +367,7 @@ function createGlassPlane(width, height) {
     return createBuffers(positions, normals, texCoords, indices);
 }
 
-// Plano do chão - horizontal
+// Função padrão pra subir os dados pros buffers do WebGL
 function createFloorPlane(width, depth) {
     const hw = width / 2;
     const hd = depth / 2;
@@ -427,7 +424,7 @@ function createBuffers(positions, normals, texCoords, indices) {
     };
 }
 
-// ==================== TEXTURAS PROCEDURAIS ====================
+
 function createCheckerTexture(width, height, color1, color2) {
     const data = new Uint8Array(width * height * 4);
     const tileSize = 32;
@@ -471,7 +468,7 @@ function createStripeTexture(width, height, color1, color2) {
 function createMarbleTexture(width, height) {
     const data = new Uint8Array(width * height * 4);
     
-    // Função de ruído simples para efeito de mármore
+    
     function noise(x, y) {
         const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
         return n - Math.floor(n);
@@ -504,7 +501,7 @@ function createMarbleTexture(width, height) {
             const marble = Math.abs(Math.sin((nx + value * 2) * Math.PI));
             const base = Math.floor(marble * 180 + 60);
             
-            // Cor azulada/roxa para a esfera
+            
             data[i] = base - 30;
             data[i + 1] = base - 10;
             data[i + 2] = base + 40;
@@ -527,16 +524,16 @@ function createTileTexture(width, height) {
             const tileX = x % tileSize;
             const tileY = y % tileSize;
             
-            // Verificar se está na "rejunte"
+            
             const isGrout = tileX < groutWidth || tileY < groutWidth;
             
             if (isGrout) {
-                // Cor do rejunte (cinza escuro)
+                
                 data[i] = 40;
                 data[i + 1] = 40;
                 data[i + 2] = 45;
             } else {
-                // Cor do piso (cinza com variação)
+                
                 const variation = Math.random() * 15;
                 data[i] = 70 + variation;
                 data[i + 1] = 70 + variation;
@@ -556,11 +553,11 @@ function createGlassTexture(width, height) {
         for (let x = 0; x < width; x++) {
             const i = (y * width + x) * 4;
             
-            // Textura sutil para o vidro escuro
+            
             const noise = Math.random() * 8;
             const base = 30 + noise;
             
-            // Tonalidade levemente azulada/esverdeada típica de vidro escuro
+            
             data[i] = base;
             data[i + 1] = base + 5;
             data[i + 2] = base + 10;
@@ -583,7 +580,7 @@ function createTextureFromData(width, height, data) {
     return texture;
 }
 
-// ==================== FRAMEBUFFERS ====================
+
 function createFramebuffer() {
     const width = canvas.width;
     const height = canvas.height;
@@ -593,7 +590,7 @@ function createFramebuffer() {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
     
-    // IMPORTANTE: null aqui pois o WebGL vai desenhar nesta textura via GPU
+    
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -612,7 +609,7 @@ function createFramebuffer() {
     return { fbo, texture, width, height };
 }
 
-// ==================== CÂMERA FLYBY ====================
+//==================== MOVIMENTAÇÃO DA CÂMERA ====================
 function updateCamera(deltaTime) {
     const speed = camera.speed * (keys.shift ? 3 : 1) * deltaTime;
     
@@ -635,7 +632,7 @@ function updateCamera(deltaTime) {
         camera.position[1] += speed;
     }
     
-    // Atualizar view matrix
+    
     const target = vec3.create();
     vec3.add(target, camera.position, camera.front);
     mat4.lookAt(viewMatrix, camera.position, target, camera.up);
@@ -658,9 +655,9 @@ function updateCameraVectors() {
     vec3.normalize(camera.up, camera.up);
 }
 
-// ==================== CONTROLES ====================
+
 function setupControls() {
-    // Teclado
+    
     document.addEventListener('keydown', (e) => {
         const key = e.key.toLowerCase();
         if (keys.hasOwnProperty(key)) {
@@ -692,7 +689,7 @@ function setupControls() {
         camera.yaw += e.movementX * camera.sensitivity;
         camera.pitch -= e.movementY * camera.sensitivity;
         
-        // Limitar pitch para evitar gimbal lock
+        
         camera.pitch = Math.max(-89, Math.min(89, camera.pitch));
         
         updateCameraVectors();
@@ -700,7 +697,7 @@ function setupControls() {
 }
 
 function setupUIControls() {
-    // Único slider: Transparência
+    // Transparência
     const transparencySlider = document.getElementById('transparency');
     const transparencyValue = document.getElementById('transparencyValue');
     transparencySlider.addEventListener('input', () => {
@@ -711,11 +708,11 @@ function setupUIControls() {
 
 // ==================== RENDERIZAÇÃO ====================
 function render(currentTime) {
-    // Calcular delta time
+    
     const deltaTime = (currentTime - lastTime) / 1000;
     lastTime = currentTime;
     
-    // FPS counter
+    // Contador de FPS
     frameCount++;
     if (frameCount >= 30) {
         fps = Math.round(1 / deltaTime);
@@ -723,75 +720,72 @@ function render(currentTime) {
         frameCount = 0;
     }
     
-    // Atualizar câmera
+    
     updateCamera(deltaTime);
     
-    // Tempo para animação
+    // Tempo de animação    
     const time = currentTime / 1000;
     
-    // ========================================================================
-    // PASSO 1: Renderizar cena para REFLEXÃO (usando matriz de reflexão)
-    // ========================================================================
-    // A reflexão mostra objetos do MESMO LADO do vidro que a câmera
+    
     gl.bindFramebuffer(gl.FRAMEBUFFER, reflectionFBO.fbo);
     gl.viewport(0, 0, reflectionFBO.width, reflectionFBO.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     
-    // Determinar de qual lado do vidro a câmera está
+    
     const cameraOnPositiveSide = camera.position[2] > GLASS_PLANE_Z;
     
-    // Matriz de reflexão em relação ao plano Z=0
+    
     const reflectionMatrix = mat4.create();
     reflectionMatrix[0] = 1;  reflectionMatrix[4] = 0;  reflectionMatrix[8] = 0;   reflectionMatrix[12] = 0;
     reflectionMatrix[1] = 0;  reflectionMatrix[5] = 1;  reflectionMatrix[9] = 0;   reflectionMatrix[13] = 0;
     reflectionMatrix[2] = 0;  reflectionMatrix[6] = 0;  reflectionMatrix[10] = -1; reflectionMatrix[14] = 0;
     reflectionMatrix[3] = 0;  reflectionMatrix[7] = 0;  reflectionMatrix[11] = 0;  reflectionMatrix[15] = 1;
     
-    // View matrix refletida = viewMatrix * reflectionMatrix
+    
     const reflectedViewMatrix = mat4.create();
     mat4.multiply(reflectedViewMatrix, viewMatrix, reflectionMatrix);
     
-    // Posição da câmera refletida (para iluminação correta)
+    
     const reflectedCameraPos = vec3.clone(camera.position);
     reflectedCameraPos[2] = -reflectedCameraPos[2];
     
-    // Clipping plane: manter apenas objetos do MESMO lado que a câmera
+    
     // Se câmera em Z > 0: clipar para Z > 0 (normal = 0,0,1)
     // Se câmera em Z < 0: clipar para Z < 0 (normal = 0,0,-1)
     const reflectionClipPlane = cameraOnPositiveSide 
-        ? vec4.fromValues(0, 0, 1, 0)   // Manter Z > 0
-        : vec4.fromValues(0, 0, -1, 0); // Manter Z < 0
+        ? vec4.fromValues(0, 0, 1, 0)   
+        : vec4.fromValues(0, 0, -1, 0); 
     
-    // Renderizar cena com view matrix refletida e clipping
+    
     renderSceneWithClip(time, reflectedViewMatrix, reflectedCameraPos, reflectionClipPlane, true, true);
     
-    // ========================================================================
-    // PASSO 2: Renderizar cena do OUTRO LADO do vidro (para transparência)
-    // ========================================================================
+
+    
+    
     gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fbo);
     gl.viewport(0, 0, sceneFBO.width, sceneFBO.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     
-    // Clipping plane: manter apenas objetos do lado OPOSTO da câmera
+    
     const behindClipPlane = cameraOnPositiveSide
         ? vec4.fromValues(0, 0, -1, 0)  // Manter Z < 0 (câmera em Z > 0)
         : vec4.fromValues(0, 0, 1, 0);  // Manter Z > 0 (câmera em Z < 0)
     
-    // Renderizar com câmera normal e clipping
+    
     renderSceneWithClip(time, viewMatrix, camera.position, behindClipPlane, true, false);
     
-    // ========================================================================
-    // PASSO 3: Renderizar cena final na tela
-    // ========================================================================
+    
+    
+    
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     
-    // Renderizar toda a cena normalmente (sem clipping)
-    const noClipPlane = vec4.fromValues(0, 0, 0, 1); // Plano que aceita tudo
+    
+    const noClipPlane = vec4.fromValues(0, 0, 0, 1); 
     renderSceneWithClip(time, viewMatrix, camera.position, noClipPlane, false, false);
     
-    // Renderizar o vidro com reflexão e transparência
+    
     renderGlass();
     
     requestAnimationFrame(render);
@@ -800,14 +794,14 @@ function render(currentTime) {
 function renderSceneWithClip(time, view, cameraPos, clipPlane, useClipping, invertCulling) {
     gl.useProgram(objectProgram);
     
-    // Se renderizando reflexão, inverter culling
+    
     if (invertCulling) {
         gl.cullFace(gl.FRONT);
     } else {
         gl.cullFace(gl.BACK);
     }
     
-    // Uniforms comuns
+    
     gl.uniformMatrix4fv(objectProgram.uniforms.uViewMatrix, false, view);
     gl.uniformMatrix4fv(objectProgram.uniforms.uProjectionMatrix, false, projectionMatrix);
     gl.uniform3fv(objectProgram.uniforms.uLightPosition, light.position);
@@ -819,12 +813,12 @@ function renderSceneWithClip(time, view, cameraPos, clipPlane, useClipping, inve
     gl.uniform4fv(objectProgram.uniforms.uClipPlane, clipPlane);
     gl.uniform1f(objectProgram.uniforms.uUseClipping, useClipping ? 1.0 : 0.0);
     
-    // ---- Renderizar chão ----
+    
     mat4.identity(modelMatrix);
     mat4.translate(modelMatrix, modelMatrix, [0, -2, 0]);
     drawObject(floorBuffers, floorTexture);
     
-    // ---- Renderizar cubo NA FRENTE do vidro (Z > 0) ----
+    
     mat4.identity(modelMatrix);
     mat4.translate(modelMatrix, modelMatrix, [-2, 0, 4]);
     mat4.rotateY(modelMatrix, modelMatrix, time * 0.5);
@@ -832,35 +826,35 @@ function renderSceneWithClip(time, view, cameraPos, clipPlane, useClipping, inve
     
 
     
-    // ---- Segundo cubo ATRÁS do vidro ----
+    
     mat4.identity(modelMatrix);
     mat4.translate(modelMatrix, modelMatrix, [-1, 1, -6]);
     mat4.rotateX(modelMatrix, modelMatrix, time * 0.3);
     mat4.rotateZ(modelMatrix, modelMatrix, time * 0.2);
     drawObject(cubeBuffers, cubeTexture);
     
-    // Restaurar culling
+    
     gl.cullFace(gl.BACK);
 }
 
 function drawObject(buffers, texture) {
-    // Calcular normal matrix
+    
     const normalMatrix = mat3.create();
     mat3.normalFromMat4(normalMatrix, modelMatrix);
     
     gl.uniformMatrix4fv(objectProgram.uniforms.uModelMatrix, false, modelMatrix);
     gl.uniformMatrix3fv(objectProgram.uniforms.uNormalMatrix, false, normalMatrix);
     
-    // Desabilitar mapeamento esférico por padrão
+    
     gl.uniform1f(objectProgram.uniforms.uUseSphereMapping, 0.0);
     gl.uniform3f(objectProgram.uniforms.uObjectCenter, 0.0, 0.0, 0.0);
     
-    // Textura
+    
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform1i(objectProgram.uniforms.uTexture, 0);
     
-    // Atributos
+    
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
     gl.enableVertexAttribArray(objectProgram.attribs.position);
     gl.vertexAttribPointer(objectProgram.attribs.position, 3, gl.FLOAT, false, 0, 0);
@@ -878,23 +872,23 @@ function drawObject(buffers, texture) {
 }
 
 function drawSphere(buffers, texture, centerX, centerY, centerZ) {
-    // Calcular normal matrix
+    
     const normalMatrix = mat3.create();
     mat3.normalFromMat4(normalMatrix, modelMatrix);
     
     gl.uniformMatrix4fv(objectProgram.uniforms.uModelMatrix, false, modelMatrix);
     gl.uniformMatrix3fv(objectProgram.uniforms.uNormalMatrix, false, normalMatrix);
     
-    // Habilitar mapeamento esférico baseado na posição do mundo
+    
     gl.uniform1f(objectProgram.uniforms.uUseSphereMapping, 1.0);
     gl.uniform3f(objectProgram.uniforms.uObjectCenter, centerX, centerY, centerZ);
     
-    // Textura
+    
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform1i(objectProgram.uniforms.uTexture, 0);
     
-    // Atributos
+    
     gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
     gl.enableVertexAttribArray(objectProgram.attribs.position);
     gl.vertexAttribPointer(objectProgram.attribs.position, 3, gl.FLOAT, false, 0, 0);
@@ -914,21 +908,21 @@ function drawSphere(buffers, texture, centerX, centerY, centerZ) {
 function renderGlass() {
     gl.useProgram(glassProgram);
     
-    // Habilitar blending para transparência
+    
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     
-    // Desabilitar escrita no depth buffer para ver objetos através do vidro
+    
     gl.depthMask(false);
     
-    // Model matrix para o vidro (plano vertical em Z=0)
+    
     mat4.identity(modelMatrix);
     mat4.translate(modelMatrix, modelMatrix, [0, 1, GLASS_PLANE_Z]);
     
     const normalMatrix = mat3.create();
     mat3.normalFromMat4(normalMatrix, modelMatrix);
     
-    // Uniforms
+    
     gl.uniformMatrix4fv(glassProgram.uniforms.uModelMatrix, false, modelMatrix);
     gl.uniformMatrix4fv(glassProgram.uniforms.uViewMatrix, false, viewMatrix);
     gl.uniformMatrix4fv(glassProgram.uniforms.uProjectionMatrix, false, projectionMatrix);
@@ -936,10 +930,10 @@ function renderGlass() {
     gl.uniform3fv(glassProgram.uniforms.uCameraPosition, camera.position);
     gl.uniform3fv(glassProgram.uniforms.uLightPosition, light.position);
     
-    // Parâmetro de transparência (único uniform controlado pelo slider)
+
     gl.uniform1f(glassProgram.uniforms.uTransparency, glassParams.transparency);
     
-    // Texturas dos framebuffers
+    
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, reflectionFBO.texture);
     gl.uniform1i(glassProgram.uniforms.uReflectionTexture, 0);
@@ -952,7 +946,7 @@ function renderGlass() {
     gl.bindTexture(gl.TEXTURE_2D, glassTexture);
     gl.uniform1i(glassProgram.uniforms.uGlassTexture, 2);
     
-    // Atributos do vidro
+    
     gl.bindBuffer(gl.ARRAY_BUFFER, glassPlaneBuffers.position);
     gl.enableVertexAttribArray(glassProgram.attribs.position);
     gl.vertexAttribPointer(glassProgram.attribs.position, 3, gl.FLOAT, false, 0, 0);
@@ -965,13 +959,13 @@ function renderGlass() {
     gl.enableVertexAttribArray(glassProgram.attribs.texCoord);
     gl.vertexAttribPointer(glassProgram.attribs.texCoord, 2, gl.FLOAT, false, 0, 0);
     
-    // Renderizar ambos os lados do vidro
+    
     gl.disable(gl.CULL_FACE);
     
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, glassPlaneBuffers.indices);
     gl.drawElements(gl.TRIANGLES, glassPlaneBuffers.numIndices, gl.UNSIGNED_SHORT, 0);
     
-    // Restaurar estado
+    
     gl.enable(gl.CULL_FACE);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

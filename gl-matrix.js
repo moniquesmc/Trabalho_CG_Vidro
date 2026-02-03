@@ -3,7 +3,7 @@
  * Versão simplificada para o trabalho
  */
 
-// ==================== VEC3 ====================
+// VEC3
 const vec3 = {
     create: function() {
         return new Float32Array(3);
