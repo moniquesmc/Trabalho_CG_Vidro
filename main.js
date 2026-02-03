@@ -27,7 +27,6 @@ let floorBuffers;
 
 // Texturas procedurais
 let cubeTexture;
-let sphereTexture;
 let floorTexture;
 let glassTexture;
 
@@ -83,7 +82,6 @@ function init() {
     gl = canvas.getContext('webgl', { 
         antialias: true,
         stencil: true,
-        preserveDrawingBuffer: true
     });
     
     if (!gl) {
@@ -92,7 +90,6 @@ function init() {
     }
     
     resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
     
     // Inicializar shaders
     objectProgram = createShaderProgram('object-vertex-shader', 'object-fragment-shader');
@@ -108,12 +105,12 @@ function init() {
     sphereBuffers = createSphere(32, 32);
     glassPlaneBuffers = createGlassPlane(6, 6);
     floorBuffers = createFloorPlane(30, 30);
-    
-    // Criar texturas procedurais (todos os objetos têm textura)
-    cubeTexture = createCheckerTexture(256, 256, [180, 50, 50], [220, 80, 80]);
+
+    // --- CARREGANDO IMAGENS LOCAIS ---
+    cubeTexture = loadTexture('imagem 2.jpg'); 
+    glassTexture = loadTexture('texturavidro.jpg');
     sphereTexture = createMarbleTexture(256, 256);
     floorTexture = createTileTexture(512, 512);
-    glassTexture = createGlassTexture(256, 256);
     
     // Criar framebuffers para multi-pass rendering
     createFramebuffers();
@@ -124,12 +121,26 @@ function init() {
     
     // Configurar WebGL
     gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
-    gl.cullFace(gl.BACK);
     gl.clearColor(0.02, 0.02, 0.05, 1.0);
     
     // Iniciar loop de renderização
     requestAnimationFrame(render);
+}
+
+function createFramebuffers() {
+    // Deletar buffers antigos se houver redimensionamento de tela
+    if (reflectionFBO) {
+        gl.deleteFramebuffer(reflectionFBO.fbo);
+        gl.deleteTexture(reflectionFBO.texture);
+    }
+    if (sceneFBO) {
+        gl.deleteFramebuffer(sceneFBO.fbo);
+        gl.deleteTexture(sceneFBO.texture);
+    }
+
+    // Cria os buffers vazios que receberão o desenho do reflexo e da cena
+    reflectionFBO = createFramebuffer();
+    sceneFBO = createFramebuffer();
 }
 
 function resizeCanvas() {
@@ -201,6 +212,37 @@ function compileShader(type, source) {
     }
     
     return shader;
+}
+//Texturas função
+function loadTexture(url) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+
+    // Coloca um pixel temporário (cinza) para que o WebGL não dê erro antes da imagem carregar
+    const tempPixel = new Uint8Array([100, 100, 100, 255]);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, tempPixel);
+
+    const image = new Image();
+    image.onload = function() {
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+
+        // Configurações para imagens locais
+        if (isPowerOf2(image.width) && isPowerOf2(image.height)) {
+            gl.generateMipmap(gl.TEXTURE_2D);
+        } else {
+            // Se a imagem não for potência de 2 (ex: 512x512), usamos CLAMP e LINEAR
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        }
+    };
+    image.src = url;
+    return texture;
+}
+
+function isPowerOf2(value) {
+    return (value & (value - 1)) === 0;
 }
 
 // ==================== GEOMETRIAS ====================
@@ -542,63 +584,32 @@ function createTextureFromData(width, height, data) {
 }
 
 // ==================== FRAMEBUFFERS ====================
-function createFramebuffers() {
-    // Deletar framebuffers antigos se existirem
-    if (reflectionFBO && reflectionFBO.fbo) {
-        gl.deleteFramebuffer(reflectionFBO.fbo);
-        gl.deleteTexture(reflectionFBO.texture);
-        gl.deleteRenderbuffer(reflectionFBO.depthBuffer);
-    }
-    if (sceneFBO && sceneFBO.fbo) {
-        gl.deleteFramebuffer(sceneFBO.fbo);
-        gl.deleteTexture(sceneFBO.texture);
-        gl.deleteRenderbuffer(sceneFBO.depthBuffer);
-    }
-    
-    // FBO para reflexão (cena vista de câmera espelhada)
-    reflectionFBO = createFramebuffer();
-    // FBO para cena atrás do vidro (para transparência)
-    sceneFBO = createFramebuffer();
-}
-
 function createFramebuffer() {
     const width = canvas.width;
     const height = canvas.height;
-    
-    // Criar framebuffer
     const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     
-    // Criar textura de cor
-    const colorTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, colorTexture);
+    // IMPORTANTE: null aqui pois o WebGL vai desenhar nesta textura via GPU
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTexture, 0);
     
-    // Criar renderbuffer de profundidade
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+
     const depthBuffer = gl.createRenderbuffer();
     gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuffer);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthBuffer);
-    
-    // Verificar completude
-    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-        console.error('Framebuffer incompleto!');
-    }
-    
+
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    
-    return {
-        fbo: fbo,
-        texture: colorTexture,
-        depthBuffer: depthBuffer,
-        width: width,
-        height: height
-    };
+    return { fbo, texture, width, height };
 }
 
 // ==================== CÂMERA FLYBY ====================
@@ -819,11 +830,7 @@ function renderSceneWithClip(time, view, cameraPos, clipPlane, useClipping, inve
     mat4.rotateY(modelMatrix, modelMatrix, time * 0.5);
     drawObject(cubeBuffers, cubeTexture);
     
-    // ---- Renderizar cubo ATRÁS do vidro (Z < 0) - parado ----
-    mat4.identity(modelMatrix);
-    mat4.translate(modelMatrix, modelMatrix, [2, 0.5, -4]);
 
-    drawObject(cubeBuffers, cubeTexture);
     
     // ---- Segundo cubo ATRÁS do vidro ----
     mat4.identity(modelMatrix);
