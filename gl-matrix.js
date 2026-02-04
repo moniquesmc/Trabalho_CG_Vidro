@@ -1,7 +1,3 @@
-/**
- * gl-matrix - High performance matrix and vector operations
- * Versão simplificada para o trabalho
- */
 
 // VEC3
 const vec3 = {

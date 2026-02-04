@@ -48,8 +48,11 @@ const camera = {
 // Controle das teclas pra andar
 const keys = {
     w: false, a: false, s: false, d: false,
-    q: false, e: false, shift: false
+    q: false, e: false, r: false, f: false, shift: false // Adicionado r e f
 };
+
+let alturaCubo = 0; // Nova variável para controlar a altura
+let profundidadeCubo = 0; // Nova variável para o eixo Z    
 
 // O que eu vou mexer no slider da página
 const glassParams = {
@@ -103,7 +106,9 @@ function init() {
     cubeTexture = loadTexture('imagem 2.jpg'); 
     glassTexture = loadTexture('texturavidro.jpg');
     sphereTexture = createMarbleTexture(256, 256);
-    floorTexture = createTileTexture(512, 512);
+    const rosaBebe = [255, 182, 193];
+    const branco = [255, 255, 255];
+    floorTexture = createCheckerTexture(512, 512, rosaBebe, branco);
     
     // Preparar os buffers de reflexo
     createFramebuffers();
@@ -427,7 +432,7 @@ function createBuffers(positions, normals, texCoords, indices) {
 
 function createCheckerTexture(width, height, color1, color2) {
     const data = new Uint8Array(width * height * 4);
-    const tileSize = 32;
+    const tileSize = 500;
     
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -625,6 +630,12 @@ function updateCamera(deltaTime) {
     if (keys.d) {
         vec3.scaleAndAdd(camera.position, camera.position, camera.right, speed);
     }
+    if (keys.r) {
+        alturaCubo += speed; // Sobe o cubo
+    }
+    if (keys.f) {
+        alturaCubo -= speed; // Desce o cubo
+    }
     if (keys.q) {
         camera.position[1] -= speed;
     }
@@ -704,6 +715,22 @@ function setupUIControls() {
         glassParams.transparency = parseFloat(transparencySlider.value);
         transparencyValue.textContent = glassParams.transparency.toFixed(2);
     });
+
+    // Listener para a altura dos cubos
+    const heightSlider = document.getElementById('cubeHeight');
+    const heightValue = document.getElementById('cubeHeightValue');
+    heightSlider.addEventListener('input', () => {
+        alturaCubo = parseFloat(heightSlider.value);
+        heightValue.textContent = alturaCubo.toFixed(1);
+    });
+    
+    // Conectando a barrinha de profundidade
+    const depthSlider = document.getElementById('cubeDepth');
+    const depthValue = document.getElementById('cubeDepthValue');
+    depthSlider.addEventListener('input', () => {
+        profundidadeCubo = parseFloat(depthSlider.value);
+        depthValue.textContent = profundidadeCubo.toFixed(1);
+    });
 }
 
 // ==================== RENDERIZAÇÃO ====================
@@ -740,7 +767,7 @@ function render(currentTime) {
     reflectionMatrix[1] = 0;  reflectionMatrix[5] = 1;  reflectionMatrix[9] = 0;   reflectionMatrix[13] = 0;
     reflectionMatrix[2] = 0;  reflectionMatrix[6] = 0;  reflectionMatrix[10] = -1; reflectionMatrix[14] = 0;
     reflectionMatrix[3] = 0;  reflectionMatrix[7] = 0;  reflectionMatrix[11] = 0;  reflectionMatrix[15] = 1;
-    
+
     
     const reflectedViewMatrix = mat4.create();
     mat4.multiply(reflectedViewMatrix, viewMatrix, reflectionMatrix);
@@ -819,20 +846,23 @@ function renderSceneWithClip(time, view, cameraPos, clipPlane, useClipping, inve
     drawObject(floorBuffers, floorTexture);
     
     
+    // Criamos a oscilação (vai de -3 a +3 unidades)
+    const oscilacao = Math.sin(time) * 3; 
+
+    // Cubo 1
     mat4.identity(modelMatrix);
-    mat4.translate(modelMatrix, modelMatrix, [-2, 0, 4]);
+    // Alterado: Somamos a profundidade ao valor original (4)
+    mat4.translate(modelMatrix, modelMatrix, [-2, alturaCubo, 4 + profundidadeCubo]); 
     mat4.rotateY(modelMatrix, modelMatrix, time * 0.5);
     drawObject(cubeBuffers, cubeTexture);
-    
 
-    
-    
+    // Cubo 2
     mat4.identity(modelMatrix);
-    mat4.translate(modelMatrix, modelMatrix, [-1, 1, -6]);
+    // Alterado: Somamos a profundidade ao valor original (-6)
+    mat4.translate(modelMatrix, modelMatrix, [-1, 1 + alturaCubo, -6 + profundidadeCubo]);
     mat4.rotateX(modelMatrix, modelMatrix, time * 0.3);
     mat4.rotateZ(modelMatrix, modelMatrix, time * 0.2);
     drawObject(cubeBuffers, cubeTexture);
-    
     
     gl.cullFace(gl.BACK);
 }

@@ -151,19 +151,32 @@
             <div class="value-display" id="transparencyValue">0.50</div>
         </div>
 
-        <h3>🎮 Comandos da Câmera</h3>
+        <div class="control-group">
+            <label>Altura dos Cubos</label>
+            <input type="range" id="cubeHeight" min="-5" max="5" step="0.1" value="0">
+            <div class="value-display" id="cubeHeightValue">0.0</div>
+        </div>
+
+        <div class="control-group">
+            <label>Profundidade dos Cubos (Frente/Trás)</label>
+            <input type="range" id="cubeDepth" min="-10" max="10" step="0.1" value="0">
+            <div class="value-display" id="cubeDepthValue">0.0</div>
+        </div>
+
+        <h3>🎮 Comandos</h3>
         <div class="instrucoes-texto">
-            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover pelo cenário</p>
-            <p><kbd>Q</kbd><kbd>E</kbd> Subir ou Descer</p>
-            <p><kbd>Mouse</kbd> Girar visão (clique p/ travar)</p>
-            <p><kbd>Shift</kbd> Correr / <kbd>Esc</kbd> Soltar Mouse</p>
+            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover câmera</p>
+            <p><kbd>Q</kbd><kbd>E</kbd> Subir/Descer câmera</p>
+            <hr style="margin: 8px 0; border: 0; border-top: 1px solid rgba(255,182,193,0.1);">
+            <p><kbd>R</kbd> Subir Cubos / <kbd>F</kbd> Descer Cubos</p>
+            <p><kbd>Mouse</kbd> Girar visão / <kbd>Esc</kbd> Soltar</p>
         </div>
 
         <div class="student-info">
             <p><b>Aluna:</b> Monique Silva Machado</p>
             <p><b>Matrícula:</b> 20201060140178</p>
         </div>
-    </div>
+
     
     <div id="fps">FPS: 0</div>
     
@@ -234,9 +247,16 @@
             vec4 reflectCol = texture2D(uReflectionTexture, screenCoord);
             vec4 sceneCol = texture2D(uSceneTexture, screenCoord);
             vec4 glassTex = texture2D(uGlassTexture, vTexCoord);
-            vec3 color = mix(sceneCol.rgb * uTransparency, reflectCol.rgb, 0.4);
-            gl_FragColor = vec4(mix(color, glassTex.rgb, 0.3), 0.9);
-        }
+
+            // Aumentamos a força do reflexo para ele "tapar" mais
+            vec3 visualVidro = mix(glassTex.rgb, reflectCol.rgb, 0.6);
+
+            // Se uTransparency for 1.0, o mix ignora o sceneCol e mostra só o visualVidro
+            vec3 corFinal = mix(sceneCol.rgb, visualVidro, uTransparency);
+
+            // Forçamos o Alpha para 1.0 para o vidro ser um objeto sólido na cena
+            gl_FragColor = vec4(corFinal, 1.0);
+        }   
     </script>
     
     <script src="gl-matrix.js"></script>
